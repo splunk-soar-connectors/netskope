@@ -57,7 +57,9 @@ class NetskopeConnector(BaseConnector):
         self._tenant = None
         self._list_name = None
         kl = KennyLoggins()
-        self._log = kl.get_logger(app_name="phnetskope", file_name="connector", log_level=logging.DEBUG, version="3.0.0")
+        self._log = kl.get_logger(
+            app_name="phnetskope", file_name="connector", log_level=logging.DEBUG, version="3.0.0"
+        )
         self._log.info("initialize_client=complete")
 
     def _dump_error_log(self, error, message="Exception occurred."):
@@ -148,12 +150,17 @@ class NetskopeConnector(BaseConnector):
         except Exception as e:
             return RetVal(
                 action_result.set_status(
-                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {self._get_error_message_from_exception(e)}"
+                    phantom.APP_ERROR,
+                    f"Unable to parse JSON response. Error: {self._get_error_message_from_exception(e)}",
                 ),
                 None,
             )
 
-        if 200 <= response.status_code < 399 and isinstance(resp_json, dict) and resp_json.get("status", "") == "error":
+        if (
+            200 <= response.status_code < 399
+            and isinstance(resp_json, dict)
+            and resp_json.get("status", "") == "error"
+        ):
             error_message = response.text.replace("{", "{{").replace("}", "}}")
             if resp_json.get("errors") and isinstance(resp_json["errors"], list):
                 error_message = " ".join(resp_json["errors"])
@@ -207,7 +214,9 @@ class NetskopeConnector(BaseConnector):
             error_message = self._get_error_message_from_exception(e)
             _, _, exc_tb = sys.exc_info()
             self._log.info(f"exception_line={exc_tb.tb_lineno} {error_message}")
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Error: {error_message}"), None)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Error: {error_message}"), None
+            )
 
     def _make_scim_rest_call(self, endpoint, action_result, params=None, timeout=60, method="get"):
         """Make the SCIM REST call to the app.
@@ -232,7 +241,10 @@ class NetskopeConnector(BaseConnector):
                 request_func = getattr(requests, method)
             except AttributeError:
                 self._log.error(f"action=failed invalid_method={method}")
-                return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+                return RetVal(
+                    action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"),
+                    resp_json,
+                )
             self._server_url = config[NETSKOPE_CONFIG_SERVER_URL].strip("/")
             url = f"{self._server_url}{NETSKOPE_V2_API_PREFIX}{endpoint}"
             headers = {"Authorization": f"Bearer {self._v2_api_key}"}
@@ -247,9 +259,13 @@ class NetskopeConnector(BaseConnector):
 
             try:
                 if method == "get":
-                    requests_response = request_func(url, headers=headers, params=params, timeout=timeout)
+                    requests_response = request_func(
+                        url, headers=headers, params=params, timeout=timeout
+                    )
                 else:
-                    requests_response = request_func(url, headers=headers, data=json.dumps(params), timeout=timeout)
+                    requests_response = request_func(
+                        url, headers=headers, data=json.dumps(params), timeout=timeout
+                    )
             except requests.exceptions.InvalidURL:
                 e = f"Error connecting to server. Invalid URL {url}"
                 return RetVal(action_result.set_status(phantom.APP_ERROR, e), resp_json)
@@ -267,7 +283,9 @@ class NetskopeConnector(BaseConnector):
                 self._log.info(f"action=failed response={resp_json}")
                 return RetVal(action_result.set_status(phantom.APP_ERROR, message), resp_json)
 
-            self._log.info(f"action=returning_success result={action_result} response={requests_response}")
+            self._log.info(
+                f"action=returning_success result={action_result} response={requests_response}"
+            )
             return self._process_response(requests_response, action_result)
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
@@ -275,7 +293,9 @@ class NetskopeConnector(BaseConnector):
             self._log.info(f"exception_line={exc_tb.tb_lineno} {error_message}")
             return self._process_response(requests_response, action_result)
 
-    def _make_rest_call(self, endpoint, action_result, method="get", params=None, data=None, timeout=None):
+    def _make_rest_call(
+        self, endpoint, action_result, method="get", params=None, data=None, timeout=None
+    ):
         """Make the REST call to the app.
 
         :param endpoint: REST endpoint that needs to appended to the service address
@@ -301,10 +321,20 @@ class NetskopeConnector(BaseConnector):
         only_v1_supported_actions_list = ["list_files", "get_file", "update_file_list"]
 
         if action in v2_supported_actions_list and not self._v2_api_key:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, "Please configure 'v2 API Key' in the asset"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, "Please configure 'v2 API Key' in the asset"
+                ),
+                None,
+            )
 
         if action in only_v1_supported_actions_list and not self._api_key:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, "Please configure 'v1 API Key' in the asset"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, "Please configure 'v1 API Key' in the asset"
+                ),
+                None,
+            )
 
         resp_json = None
         headers = None
@@ -317,7 +347,9 @@ class NetskopeConnector(BaseConnector):
             self._tenant = self._server_url.split("//")[1]
             self._log.info(f"tenant={self._tenant}")
         except Exception as ex:
-            self.error_print("Error while initializing server URL and basic connection parameters from the asset configuration")
+            self.error_print(
+                "Error while initializing server URL and basic connection parameters from the asset configuration"
+            )
             return RetVal(
                 action_result.set_status(
                     phantom.APP_ERROR,
@@ -337,7 +369,9 @@ class NetskopeConnector(BaseConnector):
         try:
             request_func = getattr(requests, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         url = f"{self._server_url}{endpoint}"
         self._log.info(f"action=make_rest url={url} params={json.dumps(params)}")
@@ -346,9 +380,12 @@ class NetskopeConnector(BaseConnector):
         try:
             # for the get_file action fetch the file data in stream and store the same in the Splunk SOAR
             if action == "get_file" and params.get("op", "") == "download-url":
-                with request_func(url, params=params, timeout=timeout, stream=True) as (requests_response):
+                with request_func(url, params=params, timeout=timeout, stream=True) as (
+                    requests_response
+                ):
                     error_response_expr = (
-                        "json" in requests_response.headers.get("Content-Type", "") and requests_response.json().get("error", "") == "error"
+                        "json" in requests_response.headers.get("Content-Type", "")
+                        and requests_response.json().get("error", "") == "error"
                     )
 
                     if 200 <= requests_response.status_code < 399 and not error_response_expr:
@@ -358,9 +395,13 @@ class NetskopeConnector(BaseConnector):
                                     temp_file.write(chunk)
                         return RetVal(phantom.APP_SUCCESS, resp_json)
             elif method in ["patch", "post"]:
-                requests_response = request_func(url, headers=headers, params=params, json=data, timeout=timeout)
+                requests_response = request_func(
+                    url, headers=headers, params=params, json=data, timeout=timeout
+                )
             else:
-                requests_response = request_func(url, headers=headers, params=params, timeout=timeout)
+                requests_response = request_func(
+                    url, headers=headers, params=params, timeout=timeout
+                )
         except requests.exceptions.ConnectionError as e:
             error_message = self._get_error_message_from_exception(e)
             message = f"Error Details: Connection Refused from the Server. {error_message}"
@@ -395,7 +436,10 @@ class NetskopeConnector(BaseConnector):
         if self._api_key:
             self.save_progress(NETSKOPE_CONNECTION_MESSAGE)
             ret_val, _ = self._make_rest_call(
-                endpoint=NETSKOPE_CONNECTIVITY_ENDPOINT, action_result=action_result, params=request_param, timeout=30
+                endpoint=NETSKOPE_CONNECTIVITY_ENDPOINT,
+                action_result=action_result,
+                params=request_param,
+                timeout=30,
             )
 
             if phantom.is_fail(ret_val):
@@ -409,7 +453,9 @@ class NetskopeConnector(BaseConnector):
             self.save_progress(NETSKOPE_V2_KEY_FOUND_MESSAGE)
             self.save_progress(NETSKOPE_V2_CONNECTION_MESSAGE)
             current_time = int(time.time())
-            request_param.update({"starttime": current_time - NETSKOPE_24_HOUR_GAP, "endtime": current_time})
+            request_param.update(
+                {"starttime": current_time - NETSKOPE_24_HOUR_GAP, "endtime": current_time}
+            )
             ret_val, _ = self._make_rest_call(
                 endpoint=f"{NETSKOPE_V2_EVENT_ENDPOINT}/{NETSKOPE_PAGE_EVENT}",
                 action_result=action_result,
@@ -442,9 +488,15 @@ class NetskopeConnector(BaseConnector):
         if phantom.is_fail(details_status):
             return action_result.get_status()
 
-        request_param = {"op": "download-url", "file_id": file_id, "quarantine_profile_id": profile_id}
+        request_param = {
+            "op": "download-url",
+            "file_id": file_id,
+            "quarantine_profile_id": profile_id,
+        }
         self.save_progress("Downloading file")
-        ret_val, _ = self._make_rest_call(endpoint=NETSKOPE_QUARANTINE_ENDPOINT, action_result=action_result, params=request_param)
+        ret_val, _ = self._make_rest_call(
+            endpoint=NETSKOPE_QUARANTINE_ENDPOINT, action_result=action_result, params=request_param
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -453,22 +505,31 @@ class NetskopeConnector(BaseConnector):
         generate_file_hash_status, file_hash = self._generate_file_hash(file_path=temp_file_path)
 
         if phantom.is_fail(generate_file_hash_status):
-            return action_result.set_status(phantom.APP_ERROR, status_message="Downloaded file does not exist")
+            return action_result.set_status(
+                phantom.APP_ERROR, status_message="Downloaded file does not exist"
+            )
 
         try:
-            success, message, vault_file_list = vault.vault_info(vault_id=file_hash, container_id=self.get_container_id())
+            success, message, vault_file_list = vault.vault_info(
+                vault_id=file_hash, container_id=self.get_container_id()
+            )
             vault_file_list = list(vault_file_list)
 
             if not success:
                 return action_result.set_status(phantom.APP_ERROR, message)
 
             for vault_file_item in vault_file_list:
-                if vault_file_item["vault_id"] == file_hash and vault_file_item["name"] == file_name:
+                if (
+                    vault_file_item["vault_id"] == file_hash
+                    and vault_file_item["name"] == file_name
+                ):
                     vault_id = vault_file_item["vault_id"]
                     break
             else:
                 success, message, vault_add_file_dict = vault.vault_add(
-                    container=self.get_container_id(), file_location=temp_file_path, file_name=file_name
+                    container=self.get_container_id(),
+                    file_location=temp_file_path,
+                    file_name=file_name,
                 )
 
                 if not success:
@@ -496,30 +557,51 @@ class NetskopeConnector(BaseConnector):
         """
         request_params = {"op": "get-files"}
         request_status, request_response = self._make_rest_call(
-            endpoint=NETSKOPE_QUARANTINE_ENDPOINT, action_result=action_result, params=request_params
+            endpoint=NETSKOPE_QUARANTINE_ENDPOINT,
+            action_result=action_result,
+            params=request_params,
         )
 
         if phantom.is_fail(request_status):
             return action_result.get_status(), None, None, None
         else:
             if not request_response.get("data", {}).get("quarantined"):
-                return action_result.set_status(phantom.APP_ERROR, status_message="No data found"), None, None, None
+                return (
+                    action_result.set_status(phantom.APP_ERROR, status_message="No data found"),
+                    None,
+                    None,
+                    None,
+                )
 
             # find and return the profile_id, file_name and file_id from the response
             for item in request_response["data"]["quarantined"]:
                 # check for the file id and name only if profile matches the input data
-                profile_id_match = item.get("quarantine_profile_id", "").lower() == profile_param.lower()
-                profile_name_match = item.get("quarantine_profile_name", "").lower() == profile_param.lower()
+                profile_id_match = (
+                    item.get("quarantine_profile_id", "").lower() == profile_param.lower()
+                )
+                profile_name_match = (
+                    item.get("quarantine_profile_name", "").lower() == profile_param.lower()
+                )
 
                 if profile_id_match or profile_name_match:
                     profile_id = item["quarantine_profile_id"]
                     for file_item in item.get("files", []):
-                        if file_item["file_id"] == file_param or file_item["quarantined_file_name"].lower() == file_param.lower():
+                        if (
+                            file_item["file_id"] == file_param
+                            or file_item["quarantined_file_name"].lower() == file_param.lower()
+                        ):
                             file_id = file_item["file_id"]
                             file_name = file_item["quarantined_file_name"]
                             return phantom.APP_SUCCESS, file_id, file_name, profile_id
 
-            return action_result.set_status(phantom.APP_ERROR, status_message="No file or profile found"), None, None, None
+            return (
+                action_result.set_status(
+                    phantom.APP_ERROR, status_message="No file or profile found"
+                ),
+                None,
+                None,
+                None,
+            )
 
     @staticmethod
     def _generate_file_hash(file_path):
@@ -635,16 +717,23 @@ class NetskopeConnector(BaseConnector):
         params.update({"starttime": start_time, "endtime": end_time})
         event_details = {}
         page_event_endpoint = f"{NETSKOPE_V2_EVENT_ENDPOINT}/{NETSKOPE_PAGE_EVENT}"
-        ret_val, page_event_list = self._get_events(endpoint=page_event_endpoint, action_result=action_result, params=params)
+        ret_val, page_event_list = self._get_events(
+            endpoint=page_event_endpoint, action_result=action_result, params=params
+        )
 
         if phantom.is_fail(ret_val):
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to get 'page' events. Error: {action_result.get_message()}")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Failed to get 'page' events. Error: {action_result.get_message()}",
+            )
 
         if page_event_list:
             event_details["page"] = page_event_list
 
         application_event_endpoint = f"{NETSKOPE_V2_EVENT_ENDPOINT}/{NETSKOPE_APPLICATION_EVENT}"
-        ret_val, application_event_list = self._get_events(endpoint=application_event_endpoint, action_result=action_result, params=params)
+        ret_val, application_event_list = self._get_events(
+            endpoint=application_event_endpoint, action_result=action_result, params=params
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.set_status(
@@ -682,7 +771,9 @@ class NetskopeConnector(BaseConnector):
         else:
             start_time = self._state.get("last_ingestion_time", end_time - NETSKOPE_24_HOUR_GAP)
 
-        self._log.info(f"action=get_poll start_time={start_time} end_time={end_time} container_count={container_count}")
+        self._log.info(
+            f"action=get_poll start_time={start_time} end_time={end_time} container_count={container_count}"
+        )
         self.save_progress("Getting alerts data using v2 API key")
         request_params = {"starttime": start_time, "endtime": end_time}
         alert_event_endpoint = f"{NETSKOPE_V2_EVENT_ENDPOINT}/{NETSKOPE_ALERT_EVENT}"
@@ -706,9 +797,13 @@ class NetskopeConnector(BaseConnector):
             if not container_id:
                 continue
 
-            artifacts_creation_status, artifacts_creation_message = self._create_artifacts(alert=alert, container_id=container_id)
+            artifacts_creation_status, artifacts_creation_message = self._create_artifacts(
+                alert=alert, container_id=container_id
+            )
             if phantom.is_fail(artifacts_creation_status):
-                self.debug_print(f"Error while creating artifacts for container with ID {container_id}. {artifacts_creation_message}")
+                self.debug_print(
+                    f"Error while creating artifacts for container with ID {container_id}. {artifacts_creation_message}"
+                )
 
         self._state["first_run"] = False
         self._state["last_ingestion_time"] = end_time
@@ -738,7 +833,9 @@ class NetskopeConnector(BaseConnector):
                 limit = default_limit
 
             params.update({"limit": limit, "offset" if self._v2_api_key else "skip": skip})
-            request_status, request_response = self._make_rest_call(endpoint=endpoint, action_result=action_result, params=params)
+            request_status, request_response = self._make_rest_call(
+                endpoint=endpoint, action_result=action_result, params=params
+            )
 
             if phantom.is_fail(request_status):
                 return action_result.get_status(), None
@@ -768,18 +865,26 @@ class NetskopeConnector(BaseConnector):
         container_dict = dict()
         self._log.info(f"alert={json.dumps(alert)}")
         container_dict["name"] = "{alert_name}-{id}-{type}".format(
-            alert_name=alert["alert_name"], id=alert.get("_id", f"unk-{uuid.uuid4()}"), type=alert.get("alert_type", "unknown")
+            alert_name=alert["alert_name"],
+            id=alert.get("_id", f"unk-{uuid.uuid4()}"),
+            type=alert.get("alert_type", "unknown"),
         )
         container_dict["source_data_identifier"] = container_dict["name"]
-        container_dict["start_time"] = "{time}Z".format(time=datetime.utcfromtimestamp(alert["timestamp"]).isoformat())
+        container_dict["start_time"] = "{time}Z".format(
+            time=datetime.utcfromtimestamp(alert["timestamp"]).isoformat()
+        )
         possible_tags = {
             "alert_type": alert.get("alert_type"),
             "category": alert.get("category"),
             "activity": alert.get("activity"),
             "type": alert.get("type"),
         }
-        container_dict["tags"] = [f"{x}={possible_tags[x]}" for x in possible_tags if possible_tags[x] is not None]
-        container_creation_status, container_creation_message, container_id = self.save_container(container=container_dict)
+        container_dict["tags"] = [
+            f"{x}={possible_tags[x]}" for x in possible_tags if possible_tags[x] is not None
+        ]
+        container_creation_status, container_creation_message, container_id = self.save_container(
+            container=container_dict
+        )
 
         if phantom.is_fail(container_creation_status):
             self.debug_print(container_creation_message)
@@ -799,7 +904,9 @@ class NetskopeConnector(BaseConnector):
         :return: status(success/failure), message
         """
         artifacts_list = []
-        self._log.info(f"action=create_artifacts tenant={self._tenant} artifact={json.dumps(alert)}")
+        self._log.info(
+            f"action=create_artifacts tenant={self._tenant} artifact={json.dumps(alert)}"
+        )
         artifacts_mapping = {
             "IP Artifact": {
                 "managementID": ("managementID", []),
@@ -813,7 +920,11 @@ class NetskopeConnector(BaseConnector):
                 "Email": ("user", ["email"]),
                 "Source Email": ("from_user", ["email"]),
             },
-            "URL Artifact": {"managementID": ("managementID", []), "nsdeviceuid": ("nsdeviceuid", []), "url": ("url", ["url"])},
+            "URL Artifact": {
+                "managementID": ("managementID", []),
+                "nsdeviceuid": ("nsdeviceuid", []),
+                "url": ("url", ["url"]),
+            },
             "User Artifact": {
                 "managementID": ("managementID", []),
                 "nsdeviceuid": ("nsdeviceuid", []),
@@ -1317,7 +1428,11 @@ class NetskopeConnector(BaseConnector):
             cef_types = {}
             self._log.info(f"artifact_name={artifact_name}")
 
-            if artifact_name == "URL Artifact" and not phantom.is_url(alert.get("url", "")) and "url" in alert:
+            if (
+                artifact_name == "URL Artifact"
+                and not phantom.is_url(alert.get("url", ""))
+                and "url" in alert
+            ):
                 alert["domain"] = self._get_domain_from_url(alert.get("url", ""))
                 alert["url"] = "http://{url}".format(url=alert.get("url", ""))
 
@@ -1415,7 +1530,9 @@ class NetskopeConnector(BaseConnector):
             invalid_url_list = []
 
             if not content:
-                return action_result.set_status(phantom.APP_ERROR, "No content found to update the url list")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "No content found to update the url list"
+                )
 
             # fetch the ID of the list
             ret_val, list_id = self._get_url_list_id(action_result)
@@ -1425,7 +1542,9 @@ class NetskopeConnector(BaseConnector):
 
             # fetch the data of the url list
             url_list_endpoint = f"{NETSKOPE_V2_URL_LIST_ENDPOINT}/{list_id}"
-            request_status, request_response = self._make_rest_call(endpoint=url_list_endpoint, action_result=action_result)
+            request_status, request_response = self._make_rest_call(
+                endpoint=url_list_endpoint, action_result=action_result
+            )
 
             if phantom.is_fail(request_status):
                 return action_result.get_status()
@@ -1435,13 +1554,18 @@ class NetskopeConnector(BaseConnector):
 
             if not list_type:
                 self._log.error(f"Failed to get the type of url list from: {request_response!s}")
-                return action_result.set_status(phantom.APP_ERROR, "Failed to get the type of url list")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Failed to get the type of url list"
+                )
 
             data = {"name": self._list_name, "data": {"urls": content, "type": list_type}}
 
             # push the url list data to the Netskope server
             request_status, resp_json = self._make_rest_call(
-                endpoint=(f"{url_list_endpoint}/replace"), action_result=action_result, data=data, method="patch"
+                endpoint=(f"{url_list_endpoint}/replace"),
+                action_result=action_result,
+                data=data,
+                method="patch",
             )
 
             if phantom.is_fail(request_status):
@@ -1462,7 +1586,10 @@ class NetskopeConnector(BaseConnector):
 
                     # push the url list data to the Netskope server
                     request_status, _ = self._make_rest_call(
-                        endpoint=(f"{url_list_endpoint}/replace"), action_result=action_result, data=data, method="patch"
+                        endpoint=(f"{url_list_endpoint}/replace"),
+                        action_result=action_result,
+                        data=data,
+                        method="patch",
                     )
 
                     if phantom.is_fail(request_status):
@@ -1485,8 +1612,12 @@ class NetskopeConnector(BaseConnector):
             # removing from the phantom url list
             remove_count = 0
             for item in invalid_url_list:
-                status, remove_message = phantom_rules.delete_from_list(list_name=self._url_list, value=item, remove_all=True, remove_row=True)
-                self.debug_print(f"Removing URL {item} from the url list. status: {status} , remove_message : {remove_message}")
+                status, remove_message = phantom_rules.delete_from_list(
+                    list_name=self._url_list, value=item, remove_all=True, remove_row=True
+                )
+                self.debug_print(
+                    f"Removing URL {item} from the url list. status: {status} , remove_message : {remove_message}"
+                )
                 if status:
                     remove_count += 1
 
@@ -1504,7 +1635,9 @@ class NetskopeConnector(BaseConnector):
             error_message = self._get_error_message_from_exception(e)
             _, _, exc_tb = sys.exc_info()
             self._log.error(f"exception_line={exc_tb.tb_lineno} Update URL List: {error_message}")
-            return action_result.set_status(phantom.APP_ERROR, f"Exception {error_message}: line={exc_tb.tb_lineno}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Exception {error_message}: line={exc_tb.tb_lineno}"
+            )
 
     def _handle_add_url_list(self, param):
         """Add URL to the URL list.
@@ -1531,20 +1664,31 @@ class NetskopeConnector(BaseConnector):
         status, message, list_items = self.get_url_list()
 
         if not status:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to fetch url list. Error: {message}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to fetch url list. Error: {message}"
+            )
 
         found_rows = [True for _, v in enumerate(list_items) if v == param[NETSKOPE_PARAM_URL]]
-        self._log.info(f"action=checking_for_matches status={status} message={message} matches={found_rows}")
+        self._log.info(
+            f"action=checking_for_matches status={status} message={message} matches={found_rows}"
+        )
 
         if not found_rows:
-            return action_result.set_status(phantom.APP_SUCCESS, f"{param[NETSKOPE_PARAM_URL]} does not exist in list")
+            return action_result.set_status(
+                phantom.APP_SUCCESS, f"{param[NETSKOPE_PARAM_URL]} does not exist in list"
+            )
 
         status, remove_message = phantom_rules.delete_from_list(
-            list_name=self._url_list, value=param[NETSKOPE_PARAM_URL], remove_all=True, remove_row=True
+            list_name=self._url_list,
+            value=param[NETSKOPE_PARAM_URL],
+            remove_all=True,
+            remove_row=True,
         )
 
         if not status:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to delete url from the list. Error: {remove_message}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to delete url from the list. Error: {remove_message}"
+            )
 
         if found_rows and len(list_items) == 1:
             status, _ = phantom_rules.set_list(list_name=self._url_list, values=[[]])
@@ -1564,7 +1708,9 @@ class NetskopeConnector(BaseConnector):
         """
         request_params = {"field": ["id", "name"]}
         request_status, request_response = self._make_rest_call(
-            endpoint=NETSKOPE_V2_URL_LIST_ENDPOINT, action_result=action_result, params=request_params
+            endpoint=NETSKOPE_V2_URL_LIST_ENDPOINT,
+            action_result=action_result,
+            params=request_params,
         )
 
         if phantom.is_fail(request_status):
@@ -1613,7 +1759,9 @@ class NetskopeConnector(BaseConnector):
             error_message = self._get_error_message_from_exception(e)
             _, _, exc_tb = sys.exc_info()
             self._log.error(f"exception_line={exc_tb.tb_lineno} Get SCIM Users: {error_message}")
-            return action_result.set_status(phantom.APP_ERROR, f"Exception {error_message}: line={exc_tb.tb_lineno}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Exception {error_message}: line={exc_tb.tb_lineno}"
+            )
 
     def _handle_get_scim_users(self, param):
         """Get SCIM users.
@@ -1645,7 +1793,9 @@ class NetskopeConnector(BaseConnector):
             error_message = self._get_error_message_from_exception(e)
             _, _, exc_tb = sys.exc_info()
             self._log.error(f"exception_line={exc_tb.tb_lineno} Get SCIM Users: {error_message}")
-            return action_result.set_status(phantom.APP_ERROR, f"Exception {error_message}: line={exc_tb.tb_lineno}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Exception {error_message}: line={exc_tb.tb_lineno}"
+            )
 
     def _handle_scim_user_to_group(self, param):
         """Add SCIM user to SCIM group.
@@ -1658,7 +1808,13 @@ class NetskopeConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
         try:
             data = {
-                "Operations": [{"op": param.get("action", "add"), "path": "members", "value": [{"value": param[NETSKOPE_PARAM_USER]}]}],
+                "Operations": [
+                    {
+                        "op": param.get("action", "add"),
+                        "path": "members",
+                        "value": [{"value": param[NETSKOPE_PARAM_USER]}],
+                    }
+                ],
                 "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
             }
             self._log.info(f"action=make_scim_rest_call params={data}")
@@ -1671,20 +1827,28 @@ class NetskopeConnector(BaseConnector):
             )
 
             if phantom.is_fail(request_status):
-                self._log.error(f"action=failed status={request_status} response={request_response}")
+                self._log.error(
+                    f"action=failed status={request_status} response={request_response}"
+                )
                 return action_result.get_status()
 
             return action_result.set_status(
                 phantom.APP_SUCCESS,
                 "Successfully {}ed user={} in group={}.".format(
-                    param.get("action", "add"), param[NETSKOPE_PARAM_USER], param[NETSKOPE_PARAM_GROUP]
+                    param.get("action", "add"),
+                    param[NETSKOPE_PARAM_USER],
+                    param[NETSKOPE_PARAM_GROUP],
                 ),
             )
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
             _, _, exc_tb = sys.exc_info()
-            self._log.error(f"exception_line={exc_tb.tb_lineno} Add User to Group SCIM: {error_message}")
-            return action_result.set_status(phantom.APP_ERROR, f"Exception {error_message}: line={exc_tb.tb_lineno}")
+            self._log.error(
+                f"exception_line={exc_tb.tb_lineno} Add User to Group SCIM: {error_message}"
+            )
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Exception {error_message}: line={exc_tb.tb_lineno}"
+            )
 
     def _handle_create_scim_group(self, param):
         """Create SCIM group.
@@ -1696,10 +1860,16 @@ class NetskopeConnector(BaseConnector):
         self.save_progress(NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier()))
         action_result = self.add_action_result(ActionResult(dict(param)))
         try:
-            data = {"displayName": param[NETSKOPE_PARAM_GROUP], "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"]}
+            data = {
+                "displayName": param[NETSKOPE_PARAM_GROUP],
+                "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+            }
             self._log.info(f"action=make_scim_rest_call params={data}")
             request_status, request_response = self._make_scim_rest_call(
-                endpoint=NETSKOPE_SCIM_GROUPS_ENDPOINT, action_result=action_result, params=data, method="post"
+                endpoint=NETSKOPE_SCIM_GROUPS_ENDPOINT,
+                action_result=action_result,
+                params=data,
+                method="post",
             )
 
             if phantom.is_fail(request_status):
@@ -1712,8 +1882,12 @@ class NetskopeConnector(BaseConnector):
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
             _, _, exc_tb = sys.exc_info()
-            self._log.error(f"exception_line={exc_tb.tb_lineno} Add User to Group SCIM: {error_message}")
-            return action_result.set_status(phantom.APP_ERROR, (f"Exception {error_message}: line={exc_tb.tb_lineno}"))
+            self._log.error(
+                f"exception_line={exc_tb.tb_lineno} Add User to Group SCIM: {error_message}"
+            )
+            return action_result.set_status(
+                phantom.APP_ERROR, (f"Exception {error_message}: line={exc_tb.tb_lineno}")
+            )
 
     def _handle_create_scim_user(self, param):
         """Create SCIM user.
@@ -1727,14 +1901,20 @@ class NetskopeConnector(BaseConnector):
         try:
             data = {
                 "userName": param[NETSKOPE_PARAM_USER],
-                "name": {"familyName": param.get("familyName"), "givenName": param.get("givenName")},
+                "name": {
+                    "familyName": param.get("familyName"),
+                    "givenName": param.get("givenName"),
+                },
                 "active": True,
                 "emails": [{"value": param["email"], "primary": True}],
                 "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
             }
             self._log.info(f"action=make_scim_rest_call params={data}")
             request_status, request_response = self._make_scim_rest_call(
-                endpoint=NETSKOPE_SCIM_USERS_ENDPOINT, action_result=action_result, params=data, method="post"
+                endpoint=NETSKOPE_SCIM_USERS_ENDPOINT,
+                action_result=action_result,
+                params=data,
+                method="post",
             )
 
             if phantom.is_fail(request_status):
@@ -1747,8 +1927,12 @@ class NetskopeConnector(BaseConnector):
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
             _, _, exc_tb = sys.exc_info()
-            self._log.error(f"exception_line={exc_tb.tb_lineno} Add User to Group SCIM: {error_message}")
-            return action_result.set_status(phantom.APP_ERROR, f"Exception {error_message}: line={exc_tb.tb_lineno}")
+            self._log.error(
+                f"exception_line={exc_tb.tb_lineno} Add User to Group SCIM: {error_message}"
+            )
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Exception {error_message}: line={exc_tb.tb_lineno}"
+            )
 
     def _handle_update_file_list(self, param):
         """Push file hash.
@@ -1772,11 +1956,17 @@ class NetskopeConnector(BaseConnector):
             content = [element.strip() for element in content if element.strip()]
 
             if not content:
-                return action_result.set_status(phantom.APP_ERROR, "No content found to update the file hash list")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "No content found to update the file hash list"
+                )
 
             params = {"list": (",").join(content), "name": self._list_name}
-            self._log.info(f"action=get_file_list exists={exists} message={message} content_length={len(content)}")
-            request_status, _ = self._make_rest_call(endpoint=NETSKOPE_FILE_LIST_ENDPOINT, action_result=action_result, params=params)
+            self._log.info(
+                f"action=get_file_list exists={exists} message={message} content_length={len(content)}"
+            )
+            request_status, _ = self._make_rest_call(
+                endpoint=NETSKOPE_FILE_LIST_ENDPOINT, action_result=action_result, params=params
+            )
 
             if phantom.is_fail(request_status):
                 return action_result.get_status()
@@ -1788,8 +1978,12 @@ class NetskopeConnector(BaseConnector):
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
             _, _, exc_tb = sys.exc_info()
-            self._log.error(f"exception_line={exc_tb.tb_lineno} Update File Hash List: {error_message}")
-            return action_result.set_status(phantom.APP_ERROR, f"Exception {error_message}: line={exc_tb.tb_lineno}")
+            self._log.error(
+                f"exception_line={exc_tb.tb_lineno} Update File Hash List: {error_message}"
+            )
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Exception {error_message}: line={exc_tb.tb_lineno}"
+            )
 
     def _add_list(self, action_result, list_type, new_list_name):
         base_url = self._get_phantom_base_url()
@@ -1802,12 +1996,22 @@ class NetskopeConnector(BaseConnector):
         try:
             r = requests.get(get_url, verify=False)
             response_json = r.json()
-            list_id = next((item["id"] for item in response_json["data"] if item.get("name") == list_name), None)
+            list_id = next(
+                (item["id"] for item in response_json["data"] if item.get("name") == list_name),
+                None,
+            )
             if response_json.get("num_pages", 0) > 1 and not list_id:
                 for page in range(1, response_json["num_pages"]):
                     r = requests.get(get_url, params={"page": page}, verify=False)
                     response_json = r.json()
-                    list_id = next((item["id"] for item in response_json["data"] if item.get("name") == list_name), None)
+                    list_id = next(
+                        (
+                            item["id"]
+                            for item in response_json["data"]
+                            if item.get("name") == list_name
+                        ),
+                        None,
+                    )
                     if list_id:
                         break
 
@@ -1815,17 +2019,24 @@ class NetskopeConnector(BaseConnector):
             r = requests.get(get_url, verify=False)
             response_json = r.json()
             if not response_json.get("content"):
-                return action_result.set_status(phantom.APP_ERROR, f"Failed to fetch {list_type}. Error: {response_json.get('message')}")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Failed to fetch {list_type}. Error: {response_json.get('message')}",
+                )
 
             nested_list = response_json["content"]
             old_list = [item for sublist in nested_list for item in sublist]
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
             self.debug_print(error_message)
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to fetch {list_type}. Error: {error_message}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to fetch {list_type}. Error: {error_message}"
+            )
 
         if new_list_name in old_list:
-            return action_result.set_status(phantom.APP_SUCCESS, f"{new_list_name} already exists in list")
+            return action_result.set_status(
+                phantom.APP_SUCCESS, f"{new_list_name} already exists in list"
+            )
 
         post_url = base_url + REST_ADD_LIST_ENDPOINT.format(list_id=list_id)
 
@@ -1840,10 +2051,14 @@ class NetskopeConnector(BaseConnector):
             data = r.json()
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to add {list_type}. Error: {error_message}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to add {list_type}. Error: {error_message}"
+            )
 
         if not data.get("success"):
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to add {list_type}. Error: {error_message}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to add {list_type}. Error: {error_message}"
+            )
 
         summary = action_result.update_summary({})
 
@@ -1882,20 +2097,32 @@ class NetskopeConnector(BaseConnector):
         status, message, list_items = self.get_file_list()
 
         if not status:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to fetch file list. Error: {message}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to fetch file list. Error: {message}"
+            )
 
         found_rows = [True for _, v in enumerate(list_items) if v == param[NETSKOPE_PARAM_HASH]]
-        self._log.info(f"action=checking_for_matches status={status} message={message} matches={found_rows}")
+        self._log.info(
+            f"action=checking_for_matches status={status} message={message} matches={found_rows}"
+        )
 
         if not found_rows:
-            return action_result.set_status(phantom.APP_SUCCESS, f"{param[NETSKOPE_PARAM_HASH]} does not exist in list")
+            return action_result.set_status(
+                phantom.APP_SUCCESS, f"{param[NETSKOPE_PARAM_HASH]} does not exist in list"
+            )
 
         status, remove_message = phantom_rules.delete_from_list(
-            list_name=self._file_list, value=param[NETSKOPE_PARAM_HASH], remove_all=True, remove_row=True
+            list_name=self._file_list,
+            value=param[NETSKOPE_PARAM_HASH],
+            remove_all=True,
+            remove_row=True,
         )
 
         if not status:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to delete file hash from a list. Error: {remove_message}")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Failed to delete file hash from a list. Error: {remove_message}",
+            )
 
         if found_rows and len(list_items) == 1:
             status, _ = phantom_rules.set_list(list_name=self._file_list, values=[[]])
@@ -1903,7 +2130,9 @@ class NetskopeConnector(BaseConnector):
 
         self._log.info(f"action=delete_from_list status={status} message={remove_message}")
         status, message, list_items = self.get_file_list()
-        self._log.info(f"action=after_delete_from_list status={status} message={message} list_length={len(list_items)}")
+        self._log.info(
+            f"action=after_delete_from_list status={status} message={message} list_length={len(list_items)}"
+        )
         summary = action_result.update_summary({"remove_message": remove_message})
         summary["total_files"] = len(list_items)
         return action_result.set_status(phantom.APP_SUCCESS)
@@ -1984,13 +2213,17 @@ class NetskopeConnector(BaseConnector):
         self._file_list = "{}_{}".format(config.get(NETSKOPE_LIST_NAME, ""), NETSKOPE_FILE_LIST)
         self._url_list = "{}_{}".format(config.get(NETSKOPE_LIST_NAME, ""), NETSKOPE_URL_LIST)
         list_status, message, list_contents = self.get_url_list()
-        self._log.info(f"action=get_url_list status={list_status} message={message} contents_length={len(list_contents)}")
+        self._log.info(
+            f"action=get_url_list status={list_status} message={message} contents_length={len(list_contents)}"
+        )
 
         if not list_status:
             self._log.info(f"action=create_url_list return={self.create_url_list()}")
 
         list_status, message, list_contents = self.get_file_list()
-        self._log.info(f"action=get_file_list status={list_status} message={message} contents_length={len(list_contents)}")
+        self._log.info(
+            f"action=get_file_list status={list_status} message={message} contents_length={len(list_contents)}"
+        )
 
         if not list_status:
             self._log.info(f"action=create_file_list return={self.create_file_list()}")
@@ -2008,7 +2241,9 @@ class NetskopeConnector(BaseConnector):
         if self._v2_api_key:
             self._v2_api_key = self._v2_api_key.strip()
 
-        if self.get_action_identifier() in ["test_connectivity", "on_poll"] and not (self._v2_api_key or self._api_key):
+        if self.get_action_identifier() in ["test_connectivity", "on_poll"] and not (
+            self._v2_api_key or self._api_key
+        ):
             return self.set_status(phantom.APP_ERROR, NETSKOPE_MISSING_BOTH_API_KEYS_ERROR)
 
         return phantom.APP_SUCCESS
@@ -2032,7 +2267,9 @@ if __name__ == "__main__":
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
     args = argparser.parse_args()
     session_id = None
     username = args.username
@@ -2057,7 +2294,13 @@ if __name__ == "__main__":
             headers["Cookie"] = f"csrftoken={csrftoken}"
             headers["Referer"] = login_url
             print("Logging into Platform to get the session id")
-            response2 = requests.post(login_url, verify=verify, data=data, headers=headers, timeout=NETSKOPE_DEFAULT_TIMEOUT)
+            response2 = requests.post(
+                login_url,
+                verify=verify,
+                data=data,
+                headers=headers,
+                timeout=NETSKOPE_DEFAULT_TIMEOUT,
+            )
             session_id = response2.cookies["sessionid"]
         except Exception as e:
             print(f"Unable to get session id from the platform. Error: {e!s}")

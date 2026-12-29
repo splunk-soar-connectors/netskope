@@ -50,7 +50,9 @@ NETSKOPE_ERROR_CONNECTING_SERVER = "Error while connecting to server"
 NETSKOPE_V2_KEY_FOUND_MESSAGE = "Found v2 API key in asset configuration"
 NETSKOPE_V2_CONNECTION_MESSAGE = "Querying endpoint to verify the key provided"
 NETSKOPE_ERROR_CODE_MESSAGE = "Error code unavailable"
-NETSKOPE_ERROR_MESSAGE = "Unknown error occurred. Please check the asset configuration and|or action parameters"
+NETSKOPE_ERROR_MESSAGE = (
+    "Unknown error occurred. Please check the asset configuration and|or action parameters"
+)
 NETSKOPE_JSON_FILE = "file"
 NETSKOPE_JSON_PROFILE = "profile"
 NETSKOPE_TEST_CONNECTIVITY_LIMIT = 1
@@ -66,7 +68,9 @@ NETSKOPE_STATE_FILE_CORRUPT_ERROR = (
     "Resetting the state file with the default format. Please try again."
 )
 NETSKOPE_MISSING_MESSAGE = "MISSING MESSAGE"
-NETSKOPE_MISSING_BOTH_API_KEYS_ERROR = "Please configure either 'v1 API Key' or 'v2 API Key'(recommended)"
+NETSKOPE_MISSING_BOTH_API_KEYS_ERROR = (
+    "Please configure either 'v1 API Key' or 'v2 API Key'(recommended)"
+)
 NETSKOPE_ACTION_HANDLER_MESSAGE = "In action handler for: {0}"
 
 # Timeout

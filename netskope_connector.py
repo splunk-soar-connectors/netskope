@@ -30,7 +30,7 @@ from phantom import vault
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
-from netskope_consts import *
+import netskope_consts as consts
 from netskope_utilities import KennyLoggins, logging
 
 
@@ -49,8 +49,8 @@ class NetskopeConnector(BaseConnector):
         """Construct an instance of the connector class"""
         super().__init__()
         self._state = None
-        self._file_list = NETSKOPE_FILE_LIST
-        self._url_list = NETSKOPE_URL_LIST
+        self._file_list = consts.NETSKOPE_FILE_LIST
+        self._url_list = consts.NETSKOPE_URL_LIST
         self._server_url = None
         self._api_key = None
         self._v2_api_key = None
@@ -71,8 +71,8 @@ class NetskopeConnector(BaseConnector):
         :param e: Exception object
         :return: error message
         """
-        error_code = NETSKOPE_ERROR_CODE_MESSAGE
-        error_message = NETSKOPE_ERROR_MESSAGE
+        error_code = consts.NETSKOPE_ERROR_CODE_MESSAGE
+        error_message = consts.NETSKOPE_ERROR_MESSAGE
         try:
             if hasattr(e, "args"):
                 if len(e.args) > 1:
@@ -135,7 +135,7 @@ class NetskopeConnector(BaseConnector):
         message = f"Status Code: {status_code}. Data from server:\n{error_text}\n"
         message = message.replace("{", "{{").replace("}", "}}")
         if len(message) > 500:
-            message = NETSKOPE_ERROR_CONNECTING_SERVER
+            message = consts.NETSKOPE_ERROR_CONNECTING_SERVER
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
     def _process_json_response(self, response, action_result):
@@ -245,8 +245,8 @@ class NetskopeConnector(BaseConnector):
                     action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"),
                     resp_json,
                 )
-            self._server_url = config[NETSKOPE_CONFIG_SERVER_URL].strip("/")
-            url = f"{self._server_url}{NETSKOPE_V2_API_PREFIX}{endpoint}"
+            self._server_url = config[consts.NETSKOPE_CONFIG_SERVER_URL].strip("/")
+            url = f"{self._server_url}{consts.NETSKOPE_V2_API_PREFIX}{endpoint}"
             headers = {"Authorization": f"Bearer {self._v2_api_key}"}
             if method == "post" or method == "patch":
                 headers["Content-Type"] = "application/scim+json"
@@ -343,7 +343,7 @@ class NetskopeConnector(BaseConnector):
         config = self.get_config()
 
         try:
-            self._server_url = config[NETSKOPE_CONFIG_SERVER_URL].strip("/")
+            self._server_url = config[consts.NETSKOPE_CONFIG_SERVER_URL].strip("/")
             self._tenant = self._server_url.split("//")[1]
             self._log.info(f"tenant={self._tenant}")
         except Exception as ex:
@@ -361,7 +361,7 @@ class NetskopeConnector(BaseConnector):
 
         # v2 REST endpoints need API token in request header whereas
         # token is provided in request params in case of v1 REST endpoints
-        if NETSKOPE_V2_API_PREFIX in endpoint:
+        if consts.NETSKOPE_V2_API_PREFIX in endpoint:
             headers = {"Netskope-Api-Token": self._v2_api_key}
         else:
             params.update({"token": self._api_key})
@@ -430,44 +430,44 @@ class NetskopeConnector(BaseConnector):
         :return: status success/failure
         """
         action_result = self.add_action_result(ActionResult(dict(param)))
-        request_param = {"limit": NETSKOPE_TEST_CONNECTIVITY_LIMIT}
+        request_param = {"limit": consts.NETSKOPE_TEST_CONNECTIVITY_LIMIT}
 
         # Checking connectivity for v1 API if v1 api key provided
         if self._api_key:
-            self.save_progress(NETSKOPE_CONNECTION_MESSAGE)
+            self.save_progress(consts.NETSKOPE_CONNECTION_MESSAGE)
             ret_val, _ = self._make_rest_call(
-                endpoint=NETSKOPE_CONNECTIVITY_ENDPOINT,
+                endpoint=consts.NETSKOPE_CONNECTIVITY_ENDPOINT,
                 action_result=action_result,
                 params=request_param,
                 timeout=30,
             )
 
             if phantom.is_fail(ret_val):
-                self.save_progress(NETSKOPE_CONNECTIVITY_FAIL_MESSAGE)
+                self.save_progress(consts.NETSKOPE_CONNECTIVITY_FAIL_MESSAGE)
                 self.save_progress(action_result.get_message())
             else:
-                self.save_progress(NETSKOPE_CONNECTIVITY_PASS_MESSAGE)
+                self.save_progress(consts.NETSKOPE_CONNECTIVITY_PASS_MESSAGE)
 
         # Checking connectivity for v2 API if v2 api key provided
         if self._v2_api_key:
-            self.save_progress(NETSKOPE_V2_KEY_FOUND_MESSAGE)
-            self.save_progress(NETSKOPE_V2_CONNECTION_MESSAGE)
+            self.save_progress(consts.NETSKOPE_V2_KEY_FOUND_MESSAGE)
+            self.save_progress(consts.NETSKOPE_V2_CONNECTION_MESSAGE)
             current_time = int(time.time())
             request_param.update(
-                {"starttime": current_time - NETSKOPE_24_HOUR_GAP, "endtime": current_time}
+                {"starttime": current_time - consts.NETSKOPE_24_HOUR_GAP, "endtime": current_time}
             )
             ret_val, _ = self._make_rest_call(
-                endpoint=f"{NETSKOPE_V2_EVENT_ENDPOINT}/{NETSKOPE_PAGE_EVENT}",
+                endpoint=f"{consts.NETSKOPE_V2_EVENT_ENDPOINT}/{consts.NETSKOPE_PAGE_EVENT}",
                 action_result=action_result,
                 params=request_param,
                 timeout=30,
             )
 
             if phantom.is_fail(ret_val):
-                self.save_progress(NETSKOPE_V2_CONNECTIVITY_FAIL_MESSAGE)
+                self.save_progress(consts.NETSKOPE_V2_CONNECTIVITY_FAIL_MESSAGE)
                 return action_result.get_status()
 
-            self.save_progress(NETSKOPE_V2_CONNECTIVITY_PASS_MESSAGE)
+            self.save_progress(consts.NETSKOPE_V2_CONNECTIVITY_PASS_MESSAGE)
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -477,10 +477,12 @@ class NetskopeConnector(BaseConnector):
         :param param: Dictionary of input parameters
         :return: status success/failure
         """
-        self.save_progress(NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier()))
+        self.save_progress(
+            consts.NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
-        file_param = param[NETSKOPE_JSON_FILE]
-        profile_param = param[NETSKOPE_JSON_PROFILE]
+        file_param = param[consts.NETSKOPE_JSON_FILE]
+        profile_param = param[consts.NETSKOPE_JSON_PROFILE]
         details_status, file_id, file_name, profile_id = self._get_file_and_profile_details(
             action_result=action_result, file_param=file_param, profile_param=profile_param
         )
@@ -495,7 +497,9 @@ class NetskopeConnector(BaseConnector):
         }
         self.save_progress("Downloading file")
         ret_val, _ = self._make_rest_call(
-            endpoint=NETSKOPE_QUARANTINE_ENDPOINT, action_result=action_result, params=request_param
+            endpoint=consts.NETSKOPE_QUARANTINE_ENDPOINT,
+            action_result=action_result,
+            params=request_param,
         )
 
         if phantom.is_fail(ret_val):
@@ -557,7 +561,7 @@ class NetskopeConnector(BaseConnector):
         """
         request_params = {"op": "get-files"}
         request_status, request_response = self._make_rest_call(
-            endpoint=NETSKOPE_QUARANTINE_ENDPOINT,
+            endpoint=consts.NETSKOPE_QUARANTINE_ENDPOINT,
             action_result=action_result,
             params=request_params,
         )
@@ -627,11 +631,13 @@ class NetskopeConnector(BaseConnector):
         :param param: Dictionary of input parameters
         :return: status success/failure
         """
-        self.save_progress(NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier()))
+        self.save_progress(
+            consts.NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
-        params = {"op": NETSKOPE_PARAM_LIST_FILES}
+        params = {"op": consts.NETSKOPE_PARAM_LIST_FILES}
         request_status, request_response = self._make_rest_call(
-            endpoint=NETSKOPE_QUARANTINE_ENDPOINT, action_result=action_result, params=params
+            endpoint=consts.NETSKOPE_QUARANTINE_ENDPOINT, action_result=action_result, params=params
         )
 
         if phantom.is_fail(request_status):
@@ -665,24 +671,24 @@ class NetskopeConnector(BaseConnector):
         try:
             start_time = int(float(start_time))
         except Exception as ex:
-            self._dump_error_log(ex, NETSKOPE_INVALID_START_TIME)
-            return phantom.APP_ERROR, NETSKOPE_INVALID_START_TIME
+            self._dump_error_log(ex, consts.NETSKOPE_INVALID_START_TIME)
+            return phantom.APP_ERROR, consts.NETSKOPE_INVALID_START_TIME
 
         try:
             end_time = int(float(end_time))
         except Exception as ex:
-            self._dump_error_log(ex, NETSKOPE_INVALID_END_TIME)
-            return phantom.APP_ERROR, NETSKOPE_INVALID_END_TIME
+            self._dump_error_log(ex, consts.NETSKOPE_INVALID_END_TIME)
+            return phantom.APP_ERROR, consts.NETSKOPE_INVALID_END_TIME
 
         if start_time < 0 or end_time < 0:
-            self.debug_print(NETSKOPE_INVALID_TIME)
-            return phantom.APP_ERROR, NETSKOPE_INVALID_TIME
+            self.debug_print(consts.NETSKOPE_INVALID_TIME)
+            return phantom.APP_ERROR, consts.NETSKOPE_INVALID_TIME
 
         if start_time >= end_time:
-            self.debug_print(NETSKOPE_INVALID_TIME_RANGE)
-            return phantom.APP_ERROR, NETSKOPE_INVALID_TIME_RANGE
+            self.debug_print(consts.NETSKOPE_INVALID_TIME_RANGE)
+            return phantom.APP_ERROR, consts.NETSKOPE_INVALID_TIME_RANGE
 
-        return phantom.APP_SUCCESS, NETSKOPE_VALID_TIME
+        return phantom.APP_SUCCESS, consts.NETSKOPE_VALID_TIME
 
     def _handle_run_query(self, param):
         """Run query against a given IP.
@@ -690,24 +696,26 @@ class NetskopeConnector(BaseConnector):
         :param param: Dictionary of input parameters
         :return: status success/failure
         """
-        self.save_progress(NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier()))
+        self.save_progress(
+            consts.NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
-        ip = param[NETSKOPE_PARAM_IP]
+        ip = param[consts.NETSKOPE_PARAM_IP]
 
-        start_time = param.get(NETSKOPE_PARAM_START_TIME)
+        start_time = param.get(consts.NETSKOPE_PARAM_START_TIME)
         if start_time and not isinstance(start_time, (float, int)):
-            return action_result.set_status(phantom.APP_ERROR, NETSKOPE_INVALID_START_TIME)
+            return action_result.set_status(phantom.APP_ERROR, consts.NETSKOPE_INVALID_START_TIME)
 
-        end_time = param.get(NETSKOPE_PARAM_END_TIME, time.time())
+        end_time = param.get(consts.NETSKOPE_PARAM_END_TIME, time.time())
         if not isinstance(end_time, (float, int)):
-            return action_result.set_status(phantom.APP_ERROR, NETSKOPE_INVALID_END_TIME)
+            return action_result.set_status(phantom.APP_ERROR, consts.NETSKOPE_INVALID_END_TIME)
         end_time = int(end_time)
 
         if not start_time:
-            start_time = end_time - NETSKOPE_24_HOUR_GAP
+            start_time = end_time - consts.NETSKOPE_24_HOUR_GAP
         start_time = int(start_time)
 
-        params = {"query": NETSKOPE_QUERY_PARAM.format(srcip=ip, dstip=ip)}
+        params = {"query": consts.NETSKOPE_QUERY_PARAM.format(srcip=ip, dstip=ip)}
 
         time_status, time_response = self._verify_time(start_time, end_time)
 
@@ -716,7 +724,7 @@ class NetskopeConnector(BaseConnector):
 
         params.update({"starttime": start_time, "endtime": end_time})
         event_details = {}
-        page_event_endpoint = f"{NETSKOPE_V2_EVENT_ENDPOINT}/{NETSKOPE_PAGE_EVENT}"
+        page_event_endpoint = f"{consts.NETSKOPE_V2_EVENT_ENDPOINT}/{consts.NETSKOPE_PAGE_EVENT}"
         ret_val, page_event_list = self._get_events(
             endpoint=page_event_endpoint, action_result=action_result, params=params
         )
@@ -730,7 +738,9 @@ class NetskopeConnector(BaseConnector):
         if page_event_list:
             event_details["page"] = page_event_list
 
-        application_event_endpoint = f"{NETSKOPE_V2_EVENT_ENDPOINT}/{NETSKOPE_APPLICATION_EVENT}"
+        application_event_endpoint = (
+            f"{consts.NETSKOPE_V2_EVENT_ENDPOINT}/{consts.NETSKOPE_APPLICATION_EVENT}"
+        )
         ret_val, application_event_list = self._get_events(
             endpoint=application_event_endpoint, action_result=action_result, params=params
         )
@@ -767,16 +777,18 @@ class NetskopeConnector(BaseConnector):
         end_time = int(time.time())
 
         if self.is_poll_now() or self._state.get("first_run", True):
-            start_time = end_time - NETSKOPE_24_HOUR_GAP
+            start_time = end_time - consts.NETSKOPE_24_HOUR_GAP
         else:
-            start_time = self._state.get("last_ingestion_time", end_time - NETSKOPE_24_HOUR_GAP)
+            start_time = self._state.get(
+                "last_ingestion_time", end_time - consts.NETSKOPE_24_HOUR_GAP
+            )
 
         self._log.info(
             f"action=get_poll start_time={start_time} end_time={end_time} container_count={container_count}"
         )
         self.save_progress("Getting alerts data using v2 API key")
         request_params = {"starttime": start_time, "endtime": end_time}
-        alert_event_endpoint = f"{NETSKOPE_V2_EVENT_ENDPOINT}/{NETSKOPE_ALERT_EVENT}"
+        alert_event_endpoint = f"{consts.NETSKOPE_V2_EVENT_ENDPOINT}/{consts.NETSKOPE_ALERT_EVENT}"
         response_status, alerts_list = self._get_events(
             endpoint=alert_event_endpoint,
             action_result=action_result,
@@ -818,9 +830,9 @@ class NetskopeConnector(BaseConnector):
         :param max_limit: maximum events to fetch
         :return: status (success/failure), list of events
         """
-        default_limit = NETSKOPE_DEFAULT_LIMIT
+        default_limit = consts.NETSKOPE_DEFAULT_LIMIT
         events_list = []
-        skip = NETSKOPE_INITIAL_SKIP_VALUE
+        skip = consts.NETSKOPE_INITIAL_SKIP_VALUE
 
         while True:
             # if max_limit is provided then only fetch that many events else fetch all the events
@@ -1520,7 +1532,9 @@ class NetskopeConnector(BaseConnector):
         :param param: Dictionary of input parameters
         :return: status success/failure
         """
-        self.save_progress(NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier()))
+        self.save_progress(
+            consts.NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         try:
@@ -1541,7 +1555,7 @@ class NetskopeConnector(BaseConnector):
                 return action_result.get_status()
 
             # fetch the data of the url list
-            url_list_endpoint = f"{NETSKOPE_V2_URL_LIST_ENDPOINT}/{list_id}"
+            url_list_endpoint = f"{consts.NETSKOPE_V2_URL_LIST_ENDPOINT}/{list_id}"
             request_status, request_response = self._make_rest_call(
                 endpoint=url_list_endpoint, action_result=action_result
             )
@@ -1600,7 +1614,7 @@ class NetskopeConnector(BaseConnector):
 
             self._log.info(f"successfully updated {self._list_name} url_list on the Netskope")
             request_status, _ = self._make_rest_call(
-                endpoint=f"{NETSKOPE_V2_URL_LIST_ENDPOINT}/{NETSKOPE_DEPLOY_URL_LIST}",
+                endpoint=f"{consts.NETSKOPE_V2_URL_LIST_ENDPOINT}/{consts.NETSKOPE_DEPLOY_URL_LIST}",
                 action_result=action_result,
                 method="post",
             )
@@ -1646,10 +1660,12 @@ class NetskopeConnector(BaseConnector):
         :return: status success/failure
         """
 
-        self.save_progress(NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier()))
+        self.save_progress(
+            consts.NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        return self._add_list(action_result, "url list", param[NETSKOPE_PARAM_URL])
+        return self._add_list(action_result, "url list", param[consts.NETSKOPE_PARAM_URL])
 
     def _handle_remove_url_list(self, param):
         """Remove URL from URL list.
@@ -1657,7 +1673,9 @@ class NetskopeConnector(BaseConnector):
         :param param: Dictionary of input parameters
         :return: status success/failure
         """
-        self.save_progress(NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier()))
+        self.save_progress(
+            consts.NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
         self._log.info(f"param={json.dumps(param)}")
         self.debug_print("Fetching url list")
@@ -1668,19 +1686,21 @@ class NetskopeConnector(BaseConnector):
                 phantom.APP_ERROR, f"Failed to fetch url list. Error: {message}"
             )
 
-        found_rows = [True for _, v in enumerate(list_items) if v == param[NETSKOPE_PARAM_URL]]
+        found_rows = [
+            True for _, v in enumerate(list_items) if v == param[consts.NETSKOPE_PARAM_URL]
+        ]
         self._log.info(
             f"action=checking_for_matches status={status} message={message} matches={found_rows}"
         )
 
         if not found_rows:
             return action_result.set_status(
-                phantom.APP_SUCCESS, f"{param[NETSKOPE_PARAM_URL]} does not exist in list"
+                phantom.APP_SUCCESS, f"{param[consts.NETSKOPE_PARAM_URL]} does not exist in list"
             )
 
         status, remove_message = phantom_rules.delete_from_list(
             list_name=self._url_list,
-            value=param[NETSKOPE_PARAM_URL],
+            value=param[consts.NETSKOPE_PARAM_URL],
             remove_all=True,
             remove_row=True,
         )
@@ -1708,7 +1728,7 @@ class NetskopeConnector(BaseConnector):
         """
         request_params = {"field": ["id", "name"]}
         request_status, request_response = self._make_rest_call(
-            endpoint=NETSKOPE_V2_URL_LIST_ENDPOINT,
+            endpoint=consts.NETSKOPE_V2_URL_LIST_ENDPOINT,
             action_result=action_result,
             params=request_params,
         )
@@ -1736,15 +1756,19 @@ class NetskopeConnector(BaseConnector):
         :return: status success/failure
         """
         self._log.debug(f"parameters={param}")
-        self.save_progress(NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier()))
+        self.save_progress(
+            consts.NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
         try:
-            if NETSKOPE_PARAM_GROUP in param:
-                param["filter"] = f'displayName eq "{param[NETSKOPE_PARAM_GROUP]}"'
+            if consts.NETSKOPE_PARAM_GROUP in param:
+                param["filter"] = f'displayName eq "{param[consts.NETSKOPE_PARAM_GROUP]}"'
 
             self._log.debug(f"action=make_scim_rest_call params={param}")
             request_status, request_response = self._make_scim_rest_call(
-                endpoint=NETSKOPE_SCIM_GROUPS_ENDPOINT, action_result=action_result, params=param
+                endpoint=consts.NETSKOPE_SCIM_GROUPS_ENDPOINT,
+                action_result=action_result,
+                params=param,
             )
 
             if phantom.is_fail(request_status):
@@ -1770,15 +1794,19 @@ class NetskopeConnector(BaseConnector):
         :return: status success/failure
         """
         self._log.debug(f"parameters={param}")
-        self.save_progress(NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier()))
+        self.save_progress(
+            consts.NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
         try:
-            if NETSKOPE_PARAM_USER in param:
-                param["filter"] = f'userName eq "{param[NETSKOPE_PARAM_USER]}"'
+            if consts.NETSKOPE_PARAM_USER in param:
+                param["filter"] = f'userName eq "{param[consts.NETSKOPE_PARAM_USER]}"'
 
             self._log.debug(f"action=make_scim_rest_call params={param}")
             request_status, request_response = self._make_scim_rest_call(
-                endpoint=NETSKOPE_SCIM_USERS_ENDPOINT, action_result=action_result, params=param
+                endpoint=consts.NETSKOPE_SCIM_USERS_ENDPOINT,
+                action_result=action_result,
+                params=param,
             )
 
             if phantom.is_fail(request_status):
@@ -1804,7 +1832,9 @@ class NetskopeConnector(BaseConnector):
         :return: status success/failure
         """
         self._log.info(f"parameters={param}")
-        self.save_progress(NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier()))
+        self.save_progress(
+            consts.NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
         try:
             data = {
@@ -1812,15 +1842,15 @@ class NetskopeConnector(BaseConnector):
                     {
                         "op": param.get("action", "add"),
                         "path": "members",
-                        "value": [{"value": param[NETSKOPE_PARAM_USER]}],
+                        "value": [{"value": param[consts.NETSKOPE_PARAM_USER]}],
                     }
                 ],
                 "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
             }
             self._log.info(f"action=make_scim_rest_call params={data}")
-            group_id = quote(str(param[NETSKOPE_PARAM_GROUP]), safe="")
+            group_id = quote(str(param[consts.NETSKOPE_PARAM_GROUP]), safe="")
             request_status, request_response = self._make_scim_rest_call(
-                endpoint=f"{NETSKOPE_SCIM_GROUPS_ENDPOINT}/{group_id}",
+                endpoint=f"{consts.NETSKOPE_SCIM_GROUPS_ENDPOINT}/{group_id}",
                 action_result=action_result,
                 params=data,
                 method="patch",
@@ -1836,8 +1866,8 @@ class NetskopeConnector(BaseConnector):
                 phantom.APP_SUCCESS,
                 "Successfully {}ed user={} in group={}.".format(
                     param.get("action", "add"),
-                    param[NETSKOPE_PARAM_USER],
-                    param[NETSKOPE_PARAM_GROUP],
+                    param[consts.NETSKOPE_PARAM_USER],
+                    param[consts.NETSKOPE_PARAM_GROUP],
                 ),
             )
         except Exception as e:
@@ -1857,16 +1887,18 @@ class NetskopeConnector(BaseConnector):
         :return: status success/failure
         """
         self._log.info(f"parameters={param}")
-        self.save_progress(NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier()))
+        self.save_progress(
+            consts.NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
         try:
             data = {
-                "displayName": param[NETSKOPE_PARAM_GROUP],
+                "displayName": param[consts.NETSKOPE_PARAM_GROUP],
                 "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
             }
             self._log.info(f"action=make_scim_rest_call params={data}")
             request_status, request_response = self._make_scim_rest_call(
-                endpoint=NETSKOPE_SCIM_GROUPS_ENDPOINT,
+                endpoint=consts.NETSKOPE_SCIM_GROUPS_ENDPOINT,
                 action_result=action_result,
                 params=data,
                 method="post",
@@ -1896,11 +1928,13 @@ class NetskopeConnector(BaseConnector):
         :return: status success/failure
         """
         self._log.info(f"parameters={param}")
-        self.save_progress(NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier()))
+        self.save_progress(
+            consts.NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
         try:
             data = {
-                "userName": param[NETSKOPE_PARAM_USER],
+                "userName": param[consts.NETSKOPE_PARAM_USER],
                 "name": {
                     "familyName": param.get("familyName"),
                     "givenName": param.get("givenName"),
@@ -1911,7 +1945,7 @@ class NetskopeConnector(BaseConnector):
             }
             self._log.info(f"action=make_scim_rest_call params={data}")
             request_status, request_response = self._make_scim_rest_call(
-                endpoint=NETSKOPE_SCIM_USERS_ENDPOINT,
+                endpoint=consts.NETSKOPE_SCIM_USERS_ENDPOINT,
                 action_result=action_result,
                 params=data,
                 method="post",
@@ -1940,7 +1974,9 @@ class NetskopeConnector(BaseConnector):
         :param param: Dictionary of input parameters
         :return: status success/failure
         """
-        self.save_progress(NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier()))
+        self.save_progress(
+            consts.NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
         ret_val = self._update_file_helper(action_result)
 
@@ -1965,7 +2001,9 @@ class NetskopeConnector(BaseConnector):
                 f"action=get_file_list exists={exists} message={message} content_length={len(content)}"
             )
             request_status, _ = self._make_rest_call(
-                endpoint=NETSKOPE_FILE_LIST_ENDPOINT, action_result=action_result, params=params
+                endpoint=consts.NETSKOPE_FILE_LIST_ENDPOINT,
+                action_result=action_result,
+                params=params,
             )
 
             if phantom.is_fail(request_status):
@@ -1989,7 +2027,7 @@ class NetskopeConnector(BaseConnector):
         base_url = self._get_phantom_base_url()
         base_url = base_url[:-1] if base_url.endswith("/") else base_url
 
-        get_url = base_url + REST_GET_LIST_ENDPOINT
+        get_url = base_url + consts.REST_GET_LIST_ENDPOINT
         list_name = self._url_list if list_type == "url list" else self._file_list
 
         self.debug_print(f"Fetching {list_type}")
@@ -2038,7 +2076,7 @@ class NetskopeConnector(BaseConnector):
                 phantom.APP_SUCCESS, f"{new_list_name} already exists in list"
             )
 
-        post_url = base_url + REST_ADD_LIST_ENDPOINT.format(list_id=list_id)
+        post_url = base_url + consts.REST_ADD_LIST_ENDPOINT.format(list_id=list_id)
 
         old_list.append(new_list_name)
         new_list = list(set(old_list))
@@ -2078,10 +2116,12 @@ class NetskopeConnector(BaseConnector):
         :param param: Dictionary of input parameters
         :return: status success/failure
         """
-        self.save_progress(NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier()))
+        self.save_progress(
+            consts.NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        return self._add_list(action_result, "file list", param[NETSKOPE_PARAM_HASH])
+        return self._add_list(action_result, "file list", param[consts.NETSKOPE_PARAM_HASH])
 
     def _handle_remove_file_list(self, param):
         """Remove files from a list.
@@ -2089,7 +2129,9 @@ class NetskopeConnector(BaseConnector):
         :param param: Dictionary of input parameters
         :return: status success/failure
         """
-        self.save_progress(NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier()))
+        self.save_progress(
+            consts.NETSKOPE_ACTION_HANDLER_MESSAGE.format(self.get_action_identifier())
+        )
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         self._log.info(f"param={json.dumps(param)}")
@@ -2101,19 +2143,21 @@ class NetskopeConnector(BaseConnector):
                 phantom.APP_ERROR, f"Failed to fetch file list. Error: {message}"
             )
 
-        found_rows = [True for _, v in enumerate(list_items) if v == param[NETSKOPE_PARAM_HASH]]
+        found_rows = [
+            True for _, v in enumerate(list_items) if v == param[consts.NETSKOPE_PARAM_HASH]
+        ]
         self._log.info(
             f"action=checking_for_matches status={status} message={message} matches={found_rows}"
         )
 
         if not found_rows:
             return action_result.set_status(
-                phantom.APP_SUCCESS, f"{param[NETSKOPE_PARAM_HASH]} does not exist in list"
+                phantom.APP_SUCCESS, f"{param[consts.NETSKOPE_PARAM_HASH]} does not exist in list"
             )
 
         status, remove_message = phantom_rules.delete_from_list(
             list_name=self._file_list,
-            value=param[NETSKOPE_PARAM_HASH],
+            value=param[consts.NETSKOPE_PARAM_HASH],
             remove_all=True,
             remove_row=True,
         )
@@ -2207,11 +2251,15 @@ class NetskopeConnector(BaseConnector):
         if not isinstance(self._state, dict):
             self.debug_print("Resetting the state file with the default format")
             self._state = {"app_version": self.get_app_json().get("app_version")}
-            return self.set_status(phantom.APP_ERROR, NETSKOPE_STATE_FILE_CORRUPT_ERROR)
+            return self.set_status(phantom.APP_ERROR, consts.NETSKOPE_STATE_FILE_CORRUPT_ERROR)
 
         config = self.get_config()
-        self._file_list = "{}_{}".format(config.get(NETSKOPE_LIST_NAME, ""), NETSKOPE_FILE_LIST)
-        self._url_list = "{}_{}".format(config.get(NETSKOPE_LIST_NAME, ""), NETSKOPE_URL_LIST)
+        self._file_list = "{}_{}".format(
+            config.get(consts.NETSKOPE_LIST_NAME, ""), consts.NETSKOPE_FILE_LIST
+        )
+        self._url_list = "{}_{}".format(
+            config.get(consts.NETSKOPE_LIST_NAME, ""), consts.NETSKOPE_URL_LIST
+        )
         list_status, message, list_contents = self.get_url_list()
         self._log.info(
             f"action=get_url_list status={list_status} message={message} contents_length={len(list_contents)}"
@@ -2229,22 +2277,22 @@ class NetskopeConnector(BaseConnector):
             self._log.info(f"action=create_file_list return={self.create_file_list()}")
 
         # Initialize list name
-        self._list_name = config.get(NETSKOPE_LIST_NAME, "")
+        self._list_name = config.get(consts.NETSKOPE_LIST_NAME, "")
 
         # Initialize v1 API key
-        self._api_key = config.get(NETSKOPE_CONFIG_API_KEY)
+        self._api_key = config.get(consts.NETSKOPE_CONFIG_API_KEY)
         if self._api_key:
             self._api_key = self._api_key.strip()
 
         # Initialize v2 API key
-        self._v2_api_key = config.get(NETSKOPE_CONFIG_V2_API_KEY)
+        self._v2_api_key = config.get(consts.NETSKOPE_CONFIG_V2_API_KEY)
         if self._v2_api_key:
             self._v2_api_key = self._v2_api_key.strip()
 
         if self.get_action_identifier() in ["test_connectivity", "on_poll"] and not (
             self._v2_api_key or self._api_key
         ):
-            return self.set_status(phantom.APP_ERROR, NETSKOPE_MISSING_BOTH_API_KEYS_ERROR)
+            return self.set_status(phantom.APP_ERROR, consts.NETSKOPE_MISSING_BOTH_API_KEYS_ERROR)
 
         return phantom.APP_SUCCESS
 
@@ -2284,7 +2332,9 @@ if __name__ == "__main__":
         login_url = BaseConnector._get_phantom_base_url() + "login"
         try:
             print("Accessing the Login page")
-            response = requests.get(login_url, verify=verify, timeout=NETSKOPE_DEFAULT_TIMEOUT)
+            response = requests.get(
+                login_url, verify=verify, timeout=consts.NETSKOPE_DEFAULT_TIMEOUT
+            )
             csrftoken = response.cookies["csrftoken"]
             data = dict()
             data["username"] = username
@@ -2299,7 +2349,7 @@ if __name__ == "__main__":
                 verify=verify,
                 data=data,
                 headers=headers,
-                timeout=NETSKOPE_DEFAULT_TIMEOUT,
+                timeout=consts.NETSKOPE_DEFAULT_TIMEOUT,
             )
             session_id = response2.cookies["sessionid"]
         except Exception as e:

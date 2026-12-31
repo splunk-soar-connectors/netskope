@@ -1,7 +1,7 @@
 # Netskope
 
 Publisher: Netskope <br>
-Connector Version: 4.1.1 <br>
+Connector Version: 4.1.2 <br>
 Product Vendor: Netskope <br>
 Product Name: Netskope <br>
 Minimum Product Version: 7.0.0

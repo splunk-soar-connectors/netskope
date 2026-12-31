@@ -14,9 +14,9 @@
     "utctime_updated": "2026-07-16T21:46:31.546107Z",
     "package_name": "phantom_netskope",
     "main_module": "netskope_connector.py",
-    "min_phantom_version": "6.3.0",
+    "min_phantom_version": "7.0.0",
     "app_wizard_version": "1.0.0",
-    "python_version": "3.9, 3.13",
+    "python_version": "3.13",
     "fips_compliant": false,
     "latest_tested_version": [
         "98.0.3.20"
@@ -2847,9 +2847,6 @@
             "versions": "EQ(*)"
         }
     ],
-    "pip39_dependencies": {
-        "wheel": []
-    },
     "pip313_dependencies": {
         "wheel": []
     }

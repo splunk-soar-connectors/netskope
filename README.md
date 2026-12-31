@@ -4,7 +4,7 @@ Publisher: Netskope <br>
 Connector Version: 4.1.1 <br>
 Product Vendor: Netskope <br>
 Product Name: Netskope <br>
-Minimum Product Version: 6.3.0
+Minimum Product Version: 7.0.0
 
 This app integrates with the Netskope to execute various investigative and polling actions
 

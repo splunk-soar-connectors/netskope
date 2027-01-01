@@ -1,4 +1,4 @@
-# File: netskope_view.py
+# This source file is netskope_view.py.
 #
 # Copyright 2018-2026 Netskope, Inc.
 #

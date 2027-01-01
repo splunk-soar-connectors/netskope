@@ -1,4 +1,4 @@
-# File: netskope_connector.py
+# This source file is netskope_connector.py.
 #
 # Copyright 2018-2026 Netskope, Inc.
 #

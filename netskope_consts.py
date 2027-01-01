@@ -1,4 +1,4 @@
-# File: netskope_consts.py
+# This source file is netskope_consts.py.
 #
 # Copyright 2018-2026 Netskope, Inc.
 #

@@ -1,4 +1,4 @@
-# File: netskope_utilities.py
+# This source file is netskope_utilities.py.
 #
 # Copyright 2018-2026 Netskope, Inc.
 #

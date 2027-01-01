@@ -1587,7 +1587,7 @@ class NetskopeConnector(BaseConnector):
                 try:
                     json.loads(resp_json)
                     is_json = True
-                except:
+                except BaseException:
                     is_json = False
                 if is_json and resp_json.get("statusCode") == 400 and resp_json.get("message"):
                     invalid_url_list = [item[0] for item in resp_json["message"]]
